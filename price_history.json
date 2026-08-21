@@ -1,0 +1,57 @@
+[
+    {
+        "model": "mood_pack",
+        "background": "black",
+        "buy_marketplace": "Tonnel",
+        "buy_price": 195,
+        "sell_marketplace": "MRKT",
+        "sell_price": 210,
+        "profit": 8.850000000000023,
+        "profit_percent": 4.493526275704506,
+        "timestamp": "2026-08-17T16:13:12"
+    },
+    {
+        "model": "mood_pack",
+        "background": "black",
+        "buy_marketplace": "Tonnel",
+        "buy_price": 190,
+        "sell_marketplace": "MRKT",
+        "sell_price": 210,
+        "profit": 13.900000000000006,
+        "profit_percent": 7.243355914538825,
+        "timestamp": "2026-08-17T16:36:08"
+    },
+    {
+        "model": "mood_pack",
+        "background": "black",
+        "buy_marketplace": "Tonnel",
+        "buy_price": 195,
+        "sell_marketplace": "MRKT",
+        "sell_price": 210,
+        "profit": 8.850000000000023,
+        "profit_percent": 4.493526275704506,
+        "timestamp": "2026-08-17T17:17:23"
+    },
+    {
+        "model": "snoop_dogg",
+        "background": "black",
+        "buy_marketplace": "Tonnel",
+        "buy_price": 145,
+        "sell_marketplace": "MRKT",
+        "sell_price": 155,
+        "profit": 5.450000000000017,
+        "profit_percent": 3.7214066234209744,
+        "timestamp": "2026-08-19T11:03:12"
+    },
+    {
+        "model": "mood_pack",
+        "background": "black",
+        "buy_marketplace": "Tonnel",
+        "buy_price": 195,
+        "sell_marketplace": "MRKT",
+        "sell_price": 210,
+        "profit": 8.850000000000023,
+        "profit_percent": 4.493526275704506,
+        "timestamp": "2026-08-19T11:04:17"
+    }
+]

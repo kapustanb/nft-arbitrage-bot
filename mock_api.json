@@ -1,0 +1,88 @@
+{
+    "nfts": {
+        "mood_pack": {
+            "black": {
+                "portals": {
+                    "floor_price": 200,
+                    "sales_7d": 30
+                },
+                "tonnel": {
+                    "floor_price": 195
+                    ,
+                    "sales_7d": 25
+                },
+                "mrkt": {
+                    "floor_price": 210,
+                    "sales_7d": 18
+                },
+                "last_sale": 220,
+                "model_price": 160,
+                "background_price": 40,
+                "buy_price": 150
+            }
+        },
+
+        "durov_cap": {
+            "gunmetal": {
+                "portals": {
+                    "floor_price": 228,
+                    "sales_7d": 52
+                },
+                "tonnel": {
+                    "floor_price": 220,
+                    "sales_7d": 47
+                },
+                "mrkt": {
+                    "floor_price": 235,
+                    "sales_7d": 31
+                },
+                "last_sale": 123,
+                "model_price": 111,
+                "background_price": 35,
+                "buy_price": 180
+            }
+        },
+
+        "plush_pepe": {
+            "gunmetal": {
+                "portals": {
+                    "floor_price": 120,
+                    "sales_7d": 2
+                },
+                "tonnel": {
+                    "floor_price": 118,
+                    "sales_7d": 4
+                },
+                "mrkt": {
+                    "floor_price": 125,
+                    "sales_7d": 3
+                },
+                "last_sale": 135,
+                "model_price": 90,
+                "background_price": 30,
+                "buy_price": 100
+            }
+        },
+
+        "snoop_dogg": {
+            "black": {
+                "portals": {
+                    "floor_price": 150,
+                    "sales_7d": 12
+                },
+                "tonnel": {
+                    "floor_price": 145,
+                    "sales_7d": 15
+                },
+                "mrkt": {
+                    "floor_price": 155,
+                    "sales_7d": 9
+                },
+                "last_sale": 170,
+                "model_price": 110,
+                "background_price": 35,
+                "buy_price": 100
+            }
+        }
+    }
+}
