@@ -2,11 +2,19 @@ from aiogram import Router, F
 from aiogram.types import CallbackQuery
 
 from app.services.real_market_compare import (
-    get_real_market_opportunities
+    get_real_market_opportunities,
 )
 
 
 router = Router()
+
+
+DISPLAY_NAMES = {
+    "mood_pack": "Mood Pack",
+    "durov_cap": "Durov's Cap",
+    "plush_pepe": "Plush Pepe",
+    "snoop_dogg": "Snoop Dogg",
+}
 
 
 @router.callback_query(
@@ -19,17 +27,31 @@ async def real_market_callback(
 
     await callback.message.edit_text(
         "🔎 Проверяю реальные рынки...\n\n"
-        "Tonnel ↔ MRKT"
+        "Tonnel ↔ MRKT ↔ Portals\n\n"
+        "Это может занять несколько секунд."
     )
 
-    results = (
-        await get_real_market_opportunities()
-    )
+    try:
+        results = await get_real_market_opportunities()
+
+    except Exception as error:
+        print(
+            "❌ REAL MARKET ERROR:",
+            error
+        )
+
+        await callback.message.edit_text(
+            "❌ Не удалось получить данные "
+            "REAL рынка.\n\n"
+            "Попробуйте ещё раз позже."
+        )
+        return
 
     if not results:
         await callback.message.edit_text(
-            "❌ Сейчас положительных "
-            "REAL spread не найдено."
+            "🌐 REAL MARKET SCREENING\n\n"
+            "Сейчас прибыльных возможностей "
+            "после комиссий не найдено."
         )
         return
 
@@ -39,25 +61,52 @@ async def real_market_callback(
 
     for result in results[:3]:
 
-        text += (
-            f"🎁 {result['model']}\n\n"
+        model = result["model"]
 
+        display_name = DISPLAY_NAMES.get(
+            model,
+            model
+        )
+
+        text += (
+            f"🎁 {display_name}\n\n"
+            "📊 REAL floors:\n"
+        )
+
+        marketplaces = result[
+            "marketplaces"
+        ]
+
+        for marketplace, price in (
+            marketplaces.items()
+        ):
+            text += (
+                f"• {marketplace}: "
+                f"{price:g} TON\n"
+            )
+
+        text += (
+            "\n"
             f"🟢 Купить: "
             f"{result['buy_marketplace']} — "
-            f"{result['buy_price']} TON\n"
+            f"{result['buy_price']:g} TON\n"
 
             f"🔴 Продать: "
             f"{result['sell_marketplace']} — "
-            f"{result['sell_price']} TON\n\n"
+            f"{result['sell_price']:g} TON\n\n"
+
+            f"📏 Raw spread: "
+            f"{result['spread']:+.4f} TON "
+            f"({result['spread_percent']:+.2f}%)\n"
 
             f"💵 После комиссий: "
             f"{result['net_profit']:+.4f} TON\n"
 
-            f"📈 Разница: "
-            f"{result['net_profit_percent']:+.2f}%\n"
+            f"📈 Чистая доходность: "
+            f"{result['net_profit_percent']:+.2f}%\n\n"
 
             "⚠️ Collection-level сигнал\n"
-            "Нужна проверка атрибутов "
+            "Нужна проверка конкретного NFT "
             "перед покупкой.\n"
 
             "\n────────────────\n\n"

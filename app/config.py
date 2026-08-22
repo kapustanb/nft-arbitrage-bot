@@ -11,3 +11,6 @@ MOCK_API_URL = os.getenv(
 )
 
 MRKT_TOKEN = os.getenv("MRKT_TOKEN")
+PORTALS_AUTH = os.getenv(
+    "PORTALS_AUTH"
+)

@@ -6,6 +6,9 @@ from app.services.clients.tonnel_real import (
 from app.services.clients.mrkt_real import (
     MRKTRealClient
 )
+from app.services.clients.portals_real import (
+    PortalsRealClient
+)
 
 
 NFTS = [
@@ -16,11 +19,14 @@ NFTS = [
 ]
 
 
-# Комиссии маркетплейсов
 MARKETPLACE_FEES = {
-    "Tonnel": 0.005,  # 0.5%
-    "MRKT": 0.02,     # 2%
+    "Tonnel": 0.005,
+    "MRKT": 0.02,
+    "Portals": 0.02,
 }
+
+
+MIN_REAL_PROFIT_PERCENT = 2
 
 
 def calculate_net_profit(
@@ -77,7 +83,8 @@ def calculate_net_profit(
 async def compare_collection(
     model,
     tonnel_client,
-    mrkt_client
+    mrkt_client,
+    portals_client
 ):
     print(
         "\n================================"
@@ -87,47 +94,58 @@ async def compare_collection(
         f"🔎 REAL MARKET COMPARE: {model}"
     )
 
-    tonnel_data, mrkt_data = await asyncio.gather(
+    (
+        tonnel_data,
+        mrkt_data,
+        portals_data,
+    ) = await asyncio.gather(
         tonnel_client.get_collection_data(model),
-        mrkt_client.get_collection_data(model)
+        mrkt_client.get_collection_data(model),
+        portals_client.get_collection_data(model),
     )
 
-    if tonnel_data is None:
+    marketplaces = {}
+
+    if tonnel_data is not None:
+        marketplaces["Tonnel"] = (
+            tonnel_data["floor_price"]
+        )
+
+    if mrkt_data is not None:
+        marketplaces["MRKT"] = (
+            mrkt_data["floor_price"]
+        )
+
+    if portals_data is not None:
+        marketplaces["Portals"] = (
+            portals_data["floor_price"]
+        )
+
+    if len(marketplaces) < 2:
         print(
-            "❌ Нет данных Tonnel"
+            "❌ Недостаточно REAL рынков "
+            "для сравнения"
         )
         return None
 
-    if mrkt_data is None:
-        print(
-            "❌ Нет данных MRKT"
-        )
-        return None
+    buy_marketplace = min(
+        marketplaces,
+        key=marketplaces.get
+    )
 
-    tonnel_price = tonnel_data[
-        "floor_price"
+    sell_marketplace = max(
+        marketplaces,
+        key=marketplaces.get
+    )
+
+    buy_price = marketplaces[
+        buy_marketplace
     ]
 
-    mrkt_price = mrkt_data[
-        "floor_price"
+    sell_price = marketplaces[
+        sell_marketplace
     ]
 
-    # Определяем более дешёвый рынок
-    if tonnel_price <= mrkt_price:
-        buy_marketplace = "Tonnel"
-        buy_price = tonnel_price
-
-        sell_marketplace = "MRKT"
-        sell_price = mrkt_price
-
-    else:
-        buy_marketplace = "MRKT"
-        buy_price = mrkt_price
-
-        sell_marketplace = "Tonnel"
-        sell_price = tonnel_price
-
-    # Сырая разница цен
     spread = (
         sell_price - buy_price
     )
@@ -136,7 +154,6 @@ async def compare_collection(
         spread / buy_price
     ) * 100
 
-    # Расчёт после комиссий
     profit_data = calculate_net_profit(
         buy_marketplace=buy_marketplace,
         buy_price=buy_price,
@@ -147,8 +164,7 @@ async def compare_collection(
     return {
         "model": model,
 
-        "tonnel_price": tonnel_price,
-        "mrkt_price": mrkt_price,
+        "marketplaces": marketplaces,
 
         "buy_marketplace": buy_marketplace,
         "buy_price": buy_price,
@@ -165,15 +181,15 @@ async def compare_collection(
 
 def print_result(result):
 
-    print(
-        f"📊 Tonnel floor: "
-        f"{result['tonnel_price']} TON"
-    )
+    print("📊 REAL floors:")
 
-    print(
-        f"📊 MRKT floor: "
-        f"{result['mrkt_price']} TON"
-    )
+    for marketplace, price in (
+        result["marketplaces"].items()
+    ):
+        print(
+            f"• {marketplace}: "
+            f"{price} TON"
+        )
 
     print()
 
@@ -225,13 +241,16 @@ def print_result(result):
     )
 
     print(
-        f"📈 Доходность после комиссий: "
+        f"📈 Чистая доходность: "
         f"{result['net_profit_percent']:.2f}%"
     )
+
+
 async def get_real_market_opportunities():
 
     tonnel_client = TonnelRealClient()
     mrkt_client = MRKTRealClient()
+    portals_client = PortalsRealClient()
 
     results = []
 
@@ -240,13 +259,31 @@ async def get_real_market_opportunities():
         result = await compare_collection(
             model,
             tonnel_client,
-            mrkt_client
+            mrkt_client,
+            portals_client
         )
 
         if result is None:
             continue
 
         if result["net_profit"] <= 0:
+            print(
+                f"⏭️ {model}: "
+                f"результат после комиссий "
+                f"не положительный"
+            )
+            continue
+
+        if (
+            result["net_profit_percent"]
+            < MIN_REAL_PROFIT_PERCENT
+        ):
+            print(
+                f"⏭️ {model}: "
+                f"{result['net_profit_percent']:.2f}% "
+                f"< минимальных "
+                f"{MIN_REAL_PROFIT_PERCENT}%"
+            )
             continue
 
         results.append(result)
@@ -259,50 +296,26 @@ async def get_real_market_opportunities():
 
     return results
 
+
 async def main():
 
-    tonnel_client = TonnelRealClient()
-    mrkt_client = MRKTRealClient()
+    results = await get_real_market_opportunities()
 
-    results = []
-
-    for model in NFTS:
-
-        result = await compare_collection(
-            model,
-            tonnel_client,
-            mrkt_client
-        )
-
-        if result is None:
-            continue
-
-        results.append(result)
-
-        print_result(result)
-
-    # Оставляем только положительные результаты
-    profitable_results = [
-        result
-        for result in results
-        if result["net_profit"] > 0
-    ]
-
-    print(
-        "\n================================"
-    )
-
-    if not profitable_results:
+    if not results:
         print(
-            "❌ Положительных REAL spread "
-            "после комиссий нет"
+            "\n❌ Положительных REAL "
+            "результатов выше минимального "
+            "порога нет"
         )
         return
 
-    best = max(
-        profitable_results,
-        key=lambda item:
-        item["net_profit_percent"]
+    for result in results:
+        print_result(result)
+
+    best = results[0]
+
+    print(
+        "\n================================"
     )
 
     print(
@@ -335,7 +348,7 @@ async def main():
     )
 
     print(
-        f"📈 Доходность: "
+        f"📈 Чистая доходность: "
         f"{best['net_profit_percent']:.2f}%"
     )
 
