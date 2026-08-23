@@ -6,10 +6,7 @@ from app.services.clients.tonnel_real import (
 
 
 NFTS = [
-    ("mood_pack", "black"),
     ("durov_cap", "pistachio"),
-    ("plush_pepe", "emerald"),
-    ("snoop_dogg", "black"),
 ]
 
 

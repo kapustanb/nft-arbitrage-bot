@@ -1,4 +1,7 @@
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import (
+    InlineKeyboardMarkup,
+    InlineKeyboardButton,
+)
 
 
 menu = InlineKeyboardMarkup(
@@ -9,10 +12,16 @@ menu = InlineKeyboardMarkup(
                 callback_data="about"
             )
         ],
-        [ 
+        [
             InlineKeyboardButton(
-             text="🌐 REAL рынок",
+                text="🌐 REAL рынок",
                 callback_data="real_market"
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text="⭐ Premium Backdrops",
+                callback_data="backdrop_scanner"
             )
         ],
         [
@@ -20,7 +29,7 @@ menu = InlineKeyboardMarkup(
                 text="❓ Help",
                 callback_data="help"
             )
-        ],   
+        ],
         [
             InlineKeyboardButton(
                 text="📊 Анализ NFT",

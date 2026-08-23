@@ -17,6 +17,13 @@ GIFT_NAMES = {
 }
 
 
+PREMIUM_BACKDROPS = {
+    "black": "Black",
+    "onyx_black": "Onyx Black",
+    "gunmetal": "Gunmetal",
+}
+
+
 class TonnelRealClient(BaseNFTClient):
 
     async def get_nft_data(
@@ -39,26 +46,19 @@ class TonnelRealClient(BaseNFTClient):
             model
         )
 
-    def _get_nft_data_sync(
+    async def get_backdrop_group_data(
         self,
         model,
-        background
+        group
     ):
-        gift_name = GIFT_NAMES.get(model)
-
-        if gift_name is None:
-            print(
-                f"❌ Неизвестный подарок Tonnel: {model}"
-            )
-            return None
-
-        background_name = (
-            background
-            .replace("_", " ")
-            .title()
+        return await asyncio.to_thread(
+            self._get_backdrop_group_data_sync,
+            model,
+            group
         )
 
-        headers = {
+    def _get_headers(self):
+        return {
             "accept": "*/*",
             "content-type": "application/json",
             "origin": "https://marketplace.tonnel.network",
@@ -72,28 +72,11 @@ class TonnelRealClient(BaseNFTClient):
             ),
         }
 
-        filter_data = {
-            "price": {
-                "$exists": True
-            },
-            "refunded": {
-                "$ne": True
-            },
-            "buyer": {
-                "$exists": False
-            },
-            "export_at": {
-                "$exists": True
-            },
-            "gift_name": gift_name,
-            "backdrop": {
-                "$regex": (
-                    f"^{background_name} \\("
-                )
-            },
-            "asset": "TON"
-        }
-
+    def _request_tonnel(
+        self,
+        filter_data,
+        limit=30
+    ):
         sort_data = {
             "price": 1,
             "gift_id": -1
@@ -101,7 +84,7 @@ class TonnelRealClient(BaseNFTClient):
 
         payload = {
             "page": 1,
-            "limit": 30,
+            "limit": limit,
             "sort": json.dumps(sort_data),
             "filter": json.dumps(filter_data),
             "price_range": None,
@@ -111,7 +94,7 @@ class TonnelRealClient(BaseNFTClient):
         try:
             response = requests.post(
                 TONNEL_URL,
-                headers=headers,
+                headers=self._get_headers(),
                 json=payload,
                 impersonate="chrome",
                 timeout=15
@@ -122,11 +105,6 @@ class TonnelRealClient(BaseNFTClient):
                 f"❌ Ошибка Tonnel: {error}"
             )
             return None
-
-        print(
-            "TONNEL REAL STATUS:",
-            response.status_code
-        )
 
         if response.status_code != 200:
             print(
@@ -155,6 +133,63 @@ class TonnelRealClient(BaseNFTClient):
                 "❌ Неожиданный ответ Tonnel"
             )
             return None
+
+        return data
+
+    def _get_base_filter(
+        self,
+        gift_name
+    ):
+        return {
+            "price": {
+                "$exists": True
+            },
+            "refunded": {
+                "$ne": True
+            },
+            "buyer": {
+                "$exists": False
+            },
+            "export_at": {
+                "$exists": True
+            },
+            "gift_name": gift_name,
+            "asset": "TON"
+        }
+
+    def _get_nft_data_sync(
+        self,
+        model,
+        background
+    ):
+        gift_name = GIFT_NAMES.get(model)
+
+        if gift_name is None:
+            print(
+                f"❌ Неизвестный подарок "
+                f"Tonnel: {model}"
+            )
+            return None
+
+        background_name = (
+            background
+            .replace("_", " ")
+            .title()
+        )
+
+        filter_data = self._get_base_filter(
+            gift_name
+        )
+
+        filter_data["backdrop"] = {
+            "$regex": (
+                f"^{background_name} \\("
+            )
+        }
+
+        data = self._request_tonnel(
+            filter_data
+        )
 
         if not data:
             print(
@@ -206,96 +241,18 @@ class TonnelRealClient(BaseNFTClient):
 
         if gift_name is None:
             print(
-                f"❌ Неизвестный подарок Tonnel: {model}"
+                f"❌ Неизвестный подарок "
+                f"Tonnel: {model}"
             )
             return None
 
-        headers = {
-            "accept": "*/*",
-            "content-type": "application/json",
-            "origin": "https://marketplace.tonnel.network",
-            "referer": "https://marketplace.tonnel.network/",
-            "user-agent": (
-                "Mozilla/5.0 "
-                "(Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 "
-                "(KHTML, like Gecko) "
-                "Chrome/137.0.0.0 Safari/537.36"
-            ),
-        }
-
-        filter_data = {
-            "price": {
-                "$exists": True
-            },
-            "refunded": {
-                "$ne": True
-            },
-            "buyer": {
-                "$exists": False
-            },
-            "export_at": {
-                "$exists": True
-            },
-            "gift_name": gift_name,
-            "asset": "TON"
-        }
-
-        sort_data = {
-            "price": 1,
-            "gift_id": -1
-        }
-
-        payload = {
-            "page": 1,
-            "limit": 30,
-            "sort": json.dumps(sort_data),
-            "filter": json.dumps(filter_data),
-            "price_range": None,
-            "user_auth": ""
-        }
-
-        try:
-            response = requests.post(
-                TONNEL_URL,
-                headers=headers,
-                json=payload,
-                impersonate="chrome",
-                timeout=15
-            )
-
-        except Exception as error:
-            print(
-                f"❌ Ошибка Tonnel: {error}"
-            )
-            return None
-
-        print(
-            "TONNEL COLLECTION STATUS:",
-            response.status_code
+        filter_data = self._get_base_filter(
+            gift_name
         )
 
-        if response.status_code != 200:
-            print(
-                f"❌ Tonnel HTTP "
-                f"{response.status_code}"
-            )
-            return None
-
-        try:
-            data = response.json()
-
-        except ValueError:
-            print(
-                "❌ Tonnel вернул не JSON"
-            )
-            return None
-
-        if not isinstance(data, list):
-            print(
-                "❌ Неожиданный ответ Tonnel"
-            )
-            return None
+        data = self._request_tonnel(
+            filter_data
+        )
 
         if not data:
             print(
@@ -314,14 +271,133 @@ class TonnelRealClient(BaseNFTClient):
         ]
 
         if not prices:
+            return None
+
+        return {
+            "floor_price": min(prices),
+            "source": "tonnel"
+        }
+
+    def _get_backdrop_group_data_sync(
+        self,
+        model,
+        group
+    ):
+        gift_name = GIFT_NAMES.get(model)
+
+        if gift_name is None:
             print(
-                "❌ В листингах нет цены"
+                f"❌ Неизвестный подарок "
+                f"Tonnel: {model}"
             )
             return None
 
-        floor_price = min(prices)
+        filter_data = self._get_base_filter(
+            gift_name
+        )
 
-        return {
-            "floor_price": floor_price,
-            "source": "tonnel"
-        }
+        # PREMIUM BACKDROP
+        if group in PREMIUM_BACKDROPS:
+
+            backdrop_name = (
+                PREMIUM_BACKDROPS[group]
+            )
+
+            filter_data["backdrop"] = {
+                "$regex": (
+                    f"^{backdrop_name} \\("
+                )
+            }
+
+            data = self._request_tonnel(
+                filter_data
+            )
+
+            if not data:
+                return None
+
+            prices = [
+                gift["price"]
+                for gift in data
+                if isinstance(
+                    gift.get("price"),
+                    (int, float)
+                )
+            ]
+
+            if not prices:
+                return None
+
+            return {
+                "group": group,
+                "backdrop": backdrop_name,
+                "floor_price": min(prices),
+                "listings_checked": len(data),
+                "source": "tonnel"
+            }
+
+        # REGULAR BACKDROPS
+        if group == "regular":
+
+            data = self._request_tonnel(
+                filter_data
+            )
+
+            if not data:
+                return None
+
+            regular_prices = []
+
+            premium_names = set(
+                PREMIUM_BACKDROPS.values()
+            )
+
+            for gift in data:
+
+                price = gift.get("price")
+                backdrop = gift.get("backdrop")
+
+                if not isinstance(
+                    price,
+                    (int, float)
+                ):
+                    continue
+
+                if not backdrop:
+                    continue
+
+                backdrop_name = (
+                    backdrop.split(" (")[0]
+                )
+
+                if (
+                    backdrop_name
+                    in premium_names
+                ):
+                    continue
+
+                regular_prices.append(
+                    price
+                )
+
+            if not regular_prices:
+                return None
+
+            return {
+                "group": "regular",
+                "backdrop": "Regular",
+                "floor_price": min(
+                    regular_prices
+                ),
+                "listings_checked": len(
+                    regular_prices
+                ),
+                "source": "tonnel"
+            }
+
+        print(
+            f"❌ Неизвестная группа backdrop: "
+            f"{group}"
+        )
+
+        return None

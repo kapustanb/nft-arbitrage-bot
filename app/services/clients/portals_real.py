@@ -15,6 +15,13 @@ GIFT_NAMES = {
 }
 
 
+PREMIUM_BACKDROPS = {
+    "black": "Black",
+    "onyx_black": "Onyx Black",
+    "gunmetal": "Gunmetal",
+}
+
+
 class PortalsRealClient(BaseNFTClient):
 
     def __init__(self):
@@ -182,3 +189,118 @@ class PortalsRealClient(BaseNFTClient):
             "floor_price": gift.price,
             "source": "portals"
         }
+
+    async def get_backdrop_group_data(
+        self,
+        model,
+        group
+    ):
+        gift_name = GIFT_NAMES.get(model)
+
+        if gift_name is None:
+            print(
+                f"❌ Неизвестный подарок "
+                f"Portals: {model}"
+            )
+            return None
+
+        if not PORTALS_AUTH:
+            print(
+                "❌ PORTALS_AUTH не найден"
+            )
+            return None
+
+        # PREMIUM BACKDROP
+        if group in PREMIUM_BACKDROPS:
+
+            backdrop_name = (
+                PREMIUM_BACKDROPS[group]
+            )
+
+            gifts = await self._search(
+                gift_name=gift_name,
+                backdrop=backdrop_name,
+                sort="price_asc",
+                limit=20
+            )
+
+            if not gifts:
+                return None
+
+            prices = [
+                gift.price
+                for gift in gifts
+                if isinstance(
+                    gift.price,
+                    (int, float)
+                )
+            ]
+
+            if not prices:
+                return None
+
+            return {
+                "group": group,
+                "backdrop": backdrop_name,
+                "floor_price": min(prices),
+                "listings_checked": len(gifts),
+                "source": "portals"
+            }
+
+        # REGULAR BACKDROPS
+        if group == "regular":
+
+            gifts = await self._search(
+                gift_name=gift_name,
+                sort="price_asc",
+                limit=20
+            )
+
+            if not gifts:
+                return None
+
+            premium_names = set(
+                PREMIUM_BACKDROPS.values()
+            )
+
+            regular_prices = []
+
+            for gift in gifts:
+
+                price = gift.price
+                backdrop = gift.backdrop
+
+                if not isinstance(
+                    price,
+                    (int, float)
+                ):
+                    continue
+
+                if backdrop in premium_names:
+                    continue
+
+                regular_prices.append(
+                    price
+                )
+
+            if not regular_prices:
+                return None
+
+            return {
+                "group": "regular",
+                "backdrop": "Regular",
+                "floor_price": min(
+                    regular_prices
+                ),
+                "listings_checked": len(
+                    regular_prices
+                ),
+                "source": "portals"
+            }
+
+        print(
+            f"❌ Неизвестная группа backdrop: "
+            f"{group}"
+        )
+
+        return None
