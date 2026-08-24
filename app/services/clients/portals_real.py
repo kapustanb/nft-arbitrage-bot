@@ -72,6 +72,7 @@ class PortalsRealClient(BaseNFTClient):
         except Exception as error:
 
             if "429" in str(error):
+
                 print(
                     "⚠️ Portals вернул 429. "
                     "Жду 5 секунд..."
@@ -100,6 +101,61 @@ class PortalsRealClient(BaseNFTClient):
             )
 
             return None
+
+    def _build_depth_data(
+        self,
+        prices,
+        listings_checked
+    ):
+        if not prices:
+            return None
+
+        prices = sorted(prices)
+
+        floor_price = prices[0]
+
+        second_price = (
+            prices[1]
+            if len(prices) >= 2
+            else None
+        )
+
+        third_price = (
+            prices[2]
+            if len(prices) >= 3
+            else None
+        )
+
+        if second_price is not None:
+
+            gap_to_second = (
+                second_price
+                - floor_price
+            )
+
+            gap_to_second_percent = (
+                gap_to_second
+                / floor_price
+                * 100
+            )
+
+        else:
+
+            gap_to_second = None
+            gap_to_second_percent = None
+
+        return {
+            "floor_price": floor_price,
+            "second_price": second_price,
+            "third_price": third_price,
+            "top_prices": prices,
+            "gap_to_second": gap_to_second,
+            "gap_to_second_percent": (
+                gap_to_second_percent
+            ),
+            "listings_checked": listings_checked,
+            "source": "portals"
+        }
 
     async def get_nft_data(
         self,
@@ -140,7 +196,6 @@ class PortalsRealClient(BaseNFTClient):
                 f"{gift_name} / "
                 f"{background_name}"
             )
-
             return None
 
         gift = gifts[0]
@@ -180,7 +235,6 @@ class PortalsRealClient(BaseNFTClient):
                 f"❌ Нет Portals листингов: "
                 f"{gift_name}"
             )
-
             return None
 
         gift = gifts[0]
@@ -210,7 +264,6 @@ class PortalsRealClient(BaseNFTClient):
             )
             return None
 
-        # PREMIUM BACKDROP
         if group in PREMIUM_BACKDROPS:
 
             backdrop_name = (
@@ -247,7 +300,6 @@ class PortalsRealClient(BaseNFTClient):
                 "source": "portals"
             }
 
-        # REGULAR BACKDROPS
         if group == "regular":
 
             gifts = await self._search(
@@ -302,5 +354,104 @@ class PortalsRealClient(BaseNFTClient):
             f"❌ Неизвестная группа backdrop: "
             f"{group}"
         )
+
+        return None
+
+    async def get_market_depth(
+        self,
+        model,
+        group,
+        depth_limit=5
+    ):
+        gift_name = GIFT_NAMES.get(model)
+
+        if gift_name is None:
+            return None
+
+        if not PORTALS_AUTH:
+            return None
+
+        if group in PREMIUM_BACKDROPS:
+
+            backdrop_name = (
+                PREMIUM_BACKDROPS[group]
+            )
+
+            gifts = await self._search(
+                gift_name=gift_name,
+                backdrop=backdrop_name,
+                sort="price_asc",
+                limit=max(
+                    depth_limit,
+                    10
+                )
+            )
+
+            if not gifts:
+                return None
+
+            prices = [
+                gift.price
+                for gift in gifts
+                if isinstance(
+                    gift.price,
+                    (int, float)
+                )
+            ]
+
+            prices = prices[
+                :depth_limit
+            ]
+
+            return self._build_depth_data(
+                prices,
+                len(gifts)
+            )
+
+        if group == "regular":
+
+            gifts = await self._search(
+                gift_name=gift_name,
+                sort="price_asc",
+                limit=20
+            )
+
+            if not gifts:
+                return None
+
+            premium_names = set(
+                PREMIUM_BACKDROPS.values()
+            )
+
+            regular_prices = []
+
+            for gift in gifts:
+
+                price = gift.price
+                backdrop = gift.backdrop
+
+                if not isinstance(
+                    price,
+                    (int, float)
+                ):
+                    continue
+
+                if backdrop in premium_names:
+                    continue
+
+                regular_prices.append(
+                    price
+                )
+
+            regular_prices = (
+                regular_prices[
+                    :depth_limit
+                ]
+            )
+
+            return self._build_depth_data(
+                regular_prices,
+                len(gifts)
+            )
 
         return None

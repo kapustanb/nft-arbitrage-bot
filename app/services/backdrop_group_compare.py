@@ -16,6 +16,7 @@ MARKETPLACE_FEES = {
 
 MIN_PROFIT_PERCENT = 2
 MIN_LISTINGS_CHECKED = 2
+DEPTH_LIMIT = 5
 
 
 NFTS = [
@@ -116,7 +117,10 @@ async def compare_group(
         f"/ {GROUP_DISPLAY_NAMES[group]}"
     )
 
-    tonnel_data, portals_data = await asyncio.gather(
+    (
+        tonnel_data,
+        portals_data,
+    ) = await asyncio.gather(
         tonnel_client.get_backdrop_group_data(
             model,
             group
@@ -198,6 +202,36 @@ async def compare_group(
         sell_price=sell_price
     )
 
+    # Теперь отдельно получаем глубину рынка.
+    (
+        tonnel_depth,
+        portals_depth,
+    ) = await asyncio.gather(
+        tonnel_client.get_market_depth(
+            model,
+            group,
+            depth_limit=DEPTH_LIMIT
+        ),
+        portals_client.get_market_depth(
+            model,
+            group,
+            depth_limit=DEPTH_LIMIT
+        ),
+    )
+
+    market_depths = {
+        "Tonnel": tonnel_depth,
+        "Portals": portals_depth,
+    }
+
+    buy_depth = market_depths.get(
+        buy_marketplace
+    )
+
+    sell_depth = market_depths.get(
+        sell_marketplace
+    )
+
     return {
         "model": model,
         "gift_name": (
@@ -229,6 +263,11 @@ async def compare_group(
         "spread_percent": (
             spread_percent
         ),
+
+        "tonnel_depth": tonnel_depth,
+        "portals_depth": portals_depth,
+        "buy_depth": buy_depth,
+        "sell_depth": sell_depth,
 
         **profit_data
     }
@@ -349,6 +388,59 @@ async def get_all_backdrop_opportunities():
     return all_opportunities
 
 
+def print_depth(
+    title,
+    marketplace,
+    depth
+):
+    print()
+
+    print(
+        f"{title} — {marketplace}"
+    )
+
+    if not depth:
+        print(
+            "❌ Depth недоступен"
+        )
+        return
+
+    top_prices = depth.get(
+        "top_prices",
+        []
+    )
+
+    if top_prices:
+        formatted_prices = " / ".join(
+            f"{price:g}"
+            for price in top_prices
+        )
+
+        print(
+            f"Top: {formatted_prices} TON"
+        )
+
+    second_price = depth.get(
+        "second_price"
+    )
+
+    if second_price is not None:
+        print(
+            f"2-й листинг: "
+            f"{second_price:g} TON"
+        )
+
+    gap_percent = depth.get(
+        "gap_to_second_percent"
+    )
+
+    if gap_percent is not None:
+        print(
+            f"Gap #1 → #2: "
+            f"{gap_percent:.2f}%"
+        )
+
+
 def print_result(
     result,
     position=None
@@ -411,9 +503,21 @@ def print_result(
     )
 
     print(
-        f"🔴 Продать: "
+        f"🔴 Sell market: "
         f"{result['sell_marketplace']} — "
-        f"{result['sell_price']} TON"
+        f"floor {result['sell_price']} TON"
+    )
+
+    print_depth(
+        "🟢 BUY DEPTH",
+        result["buy_marketplace"],
+        result["buy_depth"]
+    )
+
+    print_depth(
+        "🔴 SELL DEPTH",
+        result["sell_marketplace"],
+        result["sell_depth"]
     )
 
     print()
@@ -425,13 +529,18 @@ def print_result(
     )
 
     print(
-        f"💵 После комиссий: "
+        f"💵 Потенциал после комиссий: "
         f"+{result['net_profit']:.4f} TON"
     )
 
     print(
-        f"📈 Чистая доходность: "
+        f"📈 Потенциальная доходность: "
         f"+{result['net_profit_percent']:.2f}%"
+    )
+
+    print(
+        "⚠️ Sell floor — это цена листинга, "
+        "а не гарантированная цена продажи."
     )
 
 
@@ -449,6 +558,11 @@ async def main():
     print(
         f"Минимум листингов на рынке: "
         f"{MIN_LISTINGS_CHECKED}"
+    )
+
+    print(
+        f"Depth levels: "
+        f"{DEPTH_LIMIT}"
     )
 
     results = (
